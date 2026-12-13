@@ -1,4 +1,4 @@
-name: OpsBoard CI
+name: OpsBoard CI/CD
 
 on:
   push:
@@ -10,12 +10,11 @@ permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.workflow }}-${{ github.ref }}
+  group: pages-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  validate:
-    name: Validate and Build
+  build:
     runs-on: ubuntu-latest
 
     steps:
@@ -31,22 +30,35 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Run ESLint
+      - name: Run lint
         run: npm run lint
 
       - name: Run TypeScript validation
         run: npm run typecheck
 
-      - name: Run automated tests
+      - name: Run tests
         run: npm test
 
-      - name: Build production application
+      - name: Build application
         run: npm run build
 
-      - name: Upload production artifact
-        uses: actions/upload-artifact@v4
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
         with:
-          name: opsboard-production-build
-          path: dist/
-          if-no-files-found: error
-          retention-days: 7
+          path: dist
+
+  deploy:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: build
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
