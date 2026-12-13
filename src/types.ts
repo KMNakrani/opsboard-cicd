@@ -1,0 +1,1 @@
+export type ProjectStatus='On track'|'At risk'|'Delayed'; export interface Project{id:number;name:string;owner:string;progress:number;status:ProjectStatus;dueDate:string} export interface Activity{id:number;title:string;detail:string;time:string}
